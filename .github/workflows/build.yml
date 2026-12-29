@@ -1,0 +1,38 @@
+name: Build ForceDuo IPA
+
+on:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Check available Xcode versions
+        run: |
+          ls -d /Applications/Xcode*.app
+          xcodebuild -version
+
+      - name: Build unsigned ForceDuo.app
+        run: |
+          xcodebuild \
+            -project ForceDuoApp/ForceDuo.xcodeproj \
+            -scheme ForceDuo \
+            -configuration Release \
+            -destination 'generic/platform=iOS' \
+            -derivedDataPath build \
+            CODE_SIGNING_ALLOWED=NO \
+            build
+
+      - name: Package IPA
+        run: |
+          mkdir -p Payload
+          cp -R build/Build/Products/Release-iphoneos/ForceDuo.app Payload/
+          zip -r ForceDuo-selfbuilt-unsigned.ipa Payload
+
+      - name: Upload IPA
+        uses: actions/upload-artifact@v4
+        with:
+          name: ForceDuo-selfbuilt-unsigned
+          path: ForceDuo-selfbuilt-unsigned.ipa
